@@ -1,0 +1,291 @@
+"""
+Prompt templates for AI content generation.
+"""
+
+from typing import Dict, Any, List
+from ..exceptions import PromptError
+
+
+class PromptTemplates:
+    """Collection of prompt templates for different content types."""
+    
+    def __init__(self, config: Dict[str, Any] = None):
+        """
+        Initialize prompt templates with configuration.
+        
+        Args:
+            config: Configuration dictionary with custom templates
+        """
+        self.config = config or {}
+    
+    def generate_headline_prompt(self, context: Dict[str, Any]) -> str:
+        """
+        Generate prompt for headline creation.
+        
+        Args:
+            context: Marketing context from Processing Layer
+            
+        Returns:
+            Formatted prompt for headline generation
+        """
+        tone_info = context.get("tone_analysis", {})
+        keywords = context.get("keyword_patterns", {})
+        regional_info = context.get("regional_info", {})
+        
+        # Extract key information
+        primary_tone = tone_info.get("primary_tone", "professional")
+        sentiment = tone_info.get("sentiment", "neutral")
+        industries = keywords.get("industry_keywords", [])
+        technologies = keywords.get("technology_keywords", [])
+        region = regional_info.get("primary_region", "")
+        
+        # Build tone-specific instructions
+        tone_instructions = self._get_tone_instructions(primary_tone, sentiment)
+        
+        # Build industry context
+        industry_context = self._build_industry_context(industries, technologies)
+        
+        # Build regional context
+        regional_context = self._build_regional_context(regional_info)
+        
+        prompt = f"""Create a catchy marketing headline (under 60 characters) for a {primary_tone} tone. 
+
+Industry: {', '.join(industries[:2]) if industries else 'Technology'}
+Tech focus: {', '.join(technologies[:2]) if technologies else 'Digital'}
+Region: {region}
+
+Generate only the headline, no explanations."""
+
+        return prompt
+    
+    def generate_ad_text_prompt(self, context: Dict[str, Any]) -> str:
+        """
+        Generate prompt for main ad text creation.
+        
+        Args:
+            context: Marketing context from Processing Layer
+            
+        Returns:
+            Formatted prompt for ad text generation
+        """
+        tone_info = context.get("tone_analysis", {})
+        keywords = context.get("keyword_patterns", {})
+        regional_info = context.get("regional_info", {})
+        
+        # Extract key information
+        primary_tone = tone_info.get("primary_tone", "professional")
+        secondary_tones = tone_info.get("secondary_tones", [])
+        industries = keywords.get("industry_keywords", [])
+        technologies = keywords.get("technology_keywords", [])
+        business_types = keywords.get("business_type_keywords", [])
+        
+        # Build tone context
+        tone_context = self._build_tone_context(primary_tone, secondary_tones)
+        
+        # Build market context
+        market_context = self._build_market_context(industries, technologies, business_types)
+        
+        # Build regional context
+        regional_context = self._build_regional_context(regional_info)
+        
+        prompt = f"""Create compelling ad text (2-3 sentences) for a {primary_tone} tone.
+
+Industry: {', '.join(industries[:2]) if industries else 'Technology'}
+Tech focus: {', '.join(technologies[:2]) if technologies else 'Digital'}
+Target: {', '.join(business_types[:2]) if business_types else 'Businesses'}
+
+Focus on benefits and value. Generate only the ad text."""
+
+        return prompt
+    
+    def generate_hashtags_prompt(self, context: Dict[str, Any]) -> str:
+        """
+        Generate prompt for hashtag creation.
+        
+        Args:
+            context: Marketing context from Processing Layer
+            
+        Returns:
+            Formatted prompt for hashtag generation
+        """
+        tone_info = context.get("tone_analysis", {})
+        keywords = context.get("keyword_patterns", {})
+        regional_info = context.get("regional_info", {})
+        
+        # Extract key information
+        primary_tone = tone_info.get("primary_tone", "professional")
+        industries = keywords.get("industry_keywords", [])
+        technologies = keywords.get("technology_keywords", [])
+        trends = keywords.get("trend_keywords", [])
+        
+        # Build relevant keywords context
+        relevant_keywords = industries + technologies + trends
+        keywords_text = ", ".join(relevant_keywords) if relevant_keywords else "general business"
+        
+        # Build tone-specific hashtag instructions
+        hashtag_style = self._get_hashtag_style(primary_tone)
+        
+        prompt = f"""Create 3-5 relevant hashtags for {primary_tone} marketing.
+
+Keywords: {keywords_text}
+
+Return only hashtags separated by spaces: #hashtag1 #hashtag2 #hashtag3"""
+
+        return prompt
+    
+    def generate_cta_prompt(self, context: Dict[str, Any]) -> str:
+        """
+        Generate prompt for call-to-action creation.
+        
+        Args:
+            context: Marketing context from Processing Layer
+            
+        Returns:
+            Formatted prompt for CTA generation
+        """
+        tone_info = context.get("tone_analysis", {})
+        keywords = context.get("keyword_patterns", {})
+        regional_info = context.get("regional_info", {})
+        
+        # Extract key information
+        primary_tone = tone_info.get("primary_tone", "professional")
+        industries = keywords.get("industry_keywords", [])
+        market_characteristics = regional_info.get("market_characteristics", [])
+        
+        # Build action context
+        action_context = self._build_action_context(industries, market_characteristics)
+        
+        # Build tone-specific CTA instructions
+        cta_style = self._get_cta_style(primary_tone)
+        
+        prompt = f"""Create a compelling call-to-action (under 50 characters) for {primary_tone} tone.
+
+Industry: {', '.join(industries[:2]) if industries else 'Technology'}
+
+Generate only the CTA text."""
+
+        return prompt
+    
+    def _get_tone_instructions(self, primary_tone: str, sentiment: str) -> str:
+        """Get tone-specific instructions for content generation."""
+        tone_instructions = {
+            "local": "Write in a friendly, community-focused tone that emphasizes local presence, personal service, and neighborhood connection.",
+            "corporate": "Write in a professional, authoritative tone that emphasizes expertise, reliability, and business credibility.",
+            "technical": "Write in a precise, innovation-focused tone that emphasizes technical expertise and cutting-edge solutions.",
+            "professional": "Write in a balanced, trustworthy tone that emphasizes competence and reliability.",
+            "casual": "Write in a relaxed, approachable tone that feels conversational and easy-going.",
+            "formal": "Write in a polished, sophisticated tone that emphasizes quality and prestige."
+        }
+        
+        base_instruction = tone_instructions.get(primary_tone, tone_instructions["professional"])
+        
+        # Add sentiment context
+        if sentiment == "positive":
+            base_instruction += " Use positive, enthusiastic language that conveys excitement and optimism."
+        elif sentiment == "negative":
+            base_instruction += " Address concerns directly and focus on solutions and improvements."
+        
+        return base_instruction
+    
+    def _build_industry_context(self, industries: List[str], technologies: List[str]) -> str:
+        """Build industry-specific context for prompts."""
+        context_parts = []
+        
+        if industries:
+            context_parts.append(f"Target Industries: {', '.join(industries)}")
+        
+        if technologies:
+            context_parts.append(f"Technologies: {', '.join(technologies)}")
+        
+        if not context_parts:
+            context_parts.append("General business market")
+        
+        return "\n".join(context_parts)
+    
+    def _build_regional_context(self, regional_info: Dict[str, Any]) -> str:
+        """Build regional context for prompts."""
+        context_parts = []
+        
+        if regional_info.get("primary_region"):
+            context_parts.append(f"Target Region: {regional_info['primary_region']}")
+        
+        if regional_info.get("region_type"):
+            context_parts.append(f"Region Type: {regional_info['region_type']}")
+        
+        if regional_info.get("market_characteristics"):
+            characteristics = regional_info["market_characteristics"][:3]  # Top 3
+            context_parts.append(f"Market Characteristics: {', '.join(characteristics)}")
+        
+        if not context_parts:
+            context_parts.append("General geographic market")
+        
+        return "\n".join(context_parts)
+    
+    def _build_tone_context(self, primary_tone: str, secondary_tones: List[str]) -> str:
+        """Build comprehensive tone context."""
+        context_parts = [f"Primary Tone: {primary_tone}"]
+        
+        if secondary_tones:
+            context_parts.append(f"Secondary Tones: {', '.join(secondary_tones)}")
+        
+        return "\n".join(context_parts)
+    
+    def _build_market_context(self, industries: List[str], technologies: List[str], business_types: List[str]) -> str:
+        """Build comprehensive market context."""
+        context_parts = []
+        
+        if industries:
+            context_parts.append(f"Industries: {', '.join(industries)}")
+        
+        if technologies:
+            context_parts.append(f"Technologies: {', '.join(technologies)}")
+        
+        if business_types:
+            context_parts.append(f"Business Types: {', '.join(business_types)}")
+        
+        if not context_parts:
+            context_parts.append("General business market")
+        
+        return "\n".join(context_parts)
+    
+    def _build_action_context(self, industries: List[str], market_characteristics: List[str]) -> str:
+        """Build action-oriented context for CTA generation."""
+        context_parts = []
+        
+        if industries:
+            context_parts.append(f"Target Industries: {', '.join(industries)}")
+        
+        if market_characteristics:
+            relevant_characteristics = [char for char in market_characteristics 
+                                      if any(keyword in char.lower() for keyword in ['competitive', 'high', 'tech', 'fast'])]
+            if relevant_characteristics:
+                context_parts.append(f"Market Type: {', '.join(relevant_characteristics[:2])}")
+        
+        if not context_parts:
+            context_parts.append("General business market")
+        
+        return "\n".join(context_parts)
+    
+    def _get_hashtag_style(self, primary_tone: str) -> str:
+        """Get hashtag style based on tone."""
+        styles = {
+            "local": "Mix of local community hashtags and industry-specific ones",
+            "corporate": "Professional, industry-focused hashtags with business terminology",
+            "technical": "Technology and innovation-focused hashtags with technical terms",
+            "professional": "Balanced mix of industry and professional hashtags",
+            "casual": "Conversational and approachable hashtags",
+            "formal": "Sophisticated and polished hashtags"
+        }
+        return styles.get(primary_tone, styles["professional"])
+    
+    def _get_cta_style(self, primary_tone: str) -> str:
+        """Get CTA style based on tone."""
+        styles = {
+            "local": "Friendly and personal, emphasizing local connection",
+            "corporate": "Professional and authoritative, emphasizing expertise",
+            "technical": "Precise and action-oriented, emphasizing results",
+            "professional": "Clear and trustworthy, emphasizing value",
+            "casual": "Relaxed and approachable, emphasizing ease",
+            "formal": "Polished and sophisticated, emphasizing exclusivity"
+        }
+        return styles.get(primary_tone, styles["professional"])

@@ -1,0 +1,16 @@
+# AdsCompetitor Project Requirements
+
+# AI Generation Layer Dependencies
+google-generativeai>=0.3.0
+
+# For testing (optional)
+pytest>=6.0.0
+pytest-cov>=2.0.0
+
+# For development (optional)
+black>=21.0.0
+flake8>=3.8.0
+mypy>=0.800
+
+# For environment variable management (optional)
+python-dotenv>=1.0.0

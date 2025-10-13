@@ -21,47 +21,22 @@ def complete_workflow_example():
     processing_layer = ProcessingLayer()
     ai_generator = AIGenerationLayer()
     
-    # Step 2: Raw input data
-    print("\n2. Processing raw input data...")
-    raw_inputs = {
-        "competitors": [
-            "Tech Solutions Inc.",
-            "Digital Marketing Agency LLC",
-            "Local Family Bakery"
-        ],
-        "hashtags": [
-            "#technology #innovation #software",
-            "#local #fresh #handmade #community",
-            "#digital #marketing #growth #strategy"
-        ],
-        "zip_codes": [
-            "94102",  # San Francisco
-            "60601",  # Chicago
-            "10001"   # New York
-        ]
-    }
-    
-    # Step 3: Process through Input Layer
+    # Step 2: Collect interactive input and process through Input Layer
+    print("\n2. Collecting your input and processing...")
+    user_results = input_layer.prompt_user_and_process()
     print("\n3. Input Layer Processing:")
     processed_results = []
     
-    # Process competitors
-    for competitor in raw_inputs["competitors"]:
-        result = input_layer.process_single(competitor, InputType.COMPETITOR_NAME)
-        processed_results.append(result.to_dict())
-        print(f"  {competitor} → {result.processed_data}")
-    
-    # Process hashtags
-    for hashtags in raw_inputs["hashtags"]:
-        result = input_layer.process_single(hashtags, InputType.HASHTAG)
-        processed_results.append(result.to_dict())
-        print(f"  {hashtags} → {result.processed_data}")
-    
-    # Process ZIP codes
-    for zip_code in raw_inputs["zip_codes"]:
-        result = input_layer.process_single(zip_code, InputType.ZIP_CODE)
-        processed_results.append(result.to_dict())
-        print(f"  {zip_code} → {result.processed_data}")
+    # Aggregate and print processed outputs
+    for r in user_results.get("competitor_names", []):
+        processed_results.append(r.to_dict())
+        print(f"  {r.original_data} → {r.processed_data}")
+    for r in user_results.get("hashtags", []):
+        processed_results.append(r.to_dict())
+        print(f"  {r.original_data} → {r.processed_data}")
+    for r in user_results.get("zip_codes", []):
+        processed_results.append(r.to_dict())
+        print(f"  {r.original_data} → {r.processed_data}")
     
     # Step 4: Build marketing context using Processing Layer
     print("\n4. Processing Layer Analysis:")
@@ -78,10 +53,41 @@ def complete_workflow_example():
         print(f"  Processing Layer failed: {e}")
         return
     
-    # Step 5: Generate marketing content using AI Generation Layer
+    # Step 5: Collect brand (only) and generate marketing content using AI Generation Layer
     print("\n5. AI Generation Layer:")
     try:
-        generated_content = ai_generator.generate_content(marketing_context.to_dict())
+        # Collect only our brand; take competitor + niche hashtag from Input Layer results
+        try:
+            our_brand = input("Your brand/business name (e.g., Yahoo): ").strip()
+        except EOFError:
+            our_brand = ""
+
+        # Derive competitor from first processed competitor name (if any)
+        derived_competitor = None
+        if user_results.get("competitor_names"):
+            for r in user_results["competitor_names"]:
+                if getattr(r, "processed_data", None):
+                    derived_competitor = r.processed_data
+                    break
+
+        # Derive niche hashtag from first processed hashtag (if any)
+        derived_niche_hashtags = []
+        if user_results.get("hashtags"):
+            for r in user_results["hashtags"]:
+                tag = getattr(r, "processed_data", "")
+                if tag:
+                    # keep hashtag with '#', also provide a seed without '#'
+                    derived_niche_hashtags = [tag]
+                    break
+
+        context_dict = marketing_context.to_dict()
+        context_dict["business"] = {
+            "our_brand": our_brand,
+            "competitor": derived_competitor or "",
+            "niche_hashtags": derived_niche_hashtags,
+        }
+
+        generated_content = ai_generator.generate_content(context_dict)
         
         print("  Generated Marketing Content:")
         print(f"    Headline: {generated_content.headline.content}")

@@ -38,6 +38,12 @@ class PromptTemplates:
         industries = keywords.get("industry_keywords", [])
         technologies = keywords.get("technology_keywords", [])
         region = regional_info.get("primary_region", "")
+
+        # Business details (our brand vs competitor vs niche)
+        business = context.get("business", {})
+        our_brand = business.get("our_brand", "")
+        competitor = business.get("competitor", "")
+        niche_hashtags = business.get("niche_hashtags", [])
         
         # Build tone-specific instructions
         tone_instructions = self._get_tone_instructions(primary_tone, sentiment)
@@ -48,13 +54,20 @@ class PromptTemplates:
         # Build regional context
         regional_context = self._build_regional_context(regional_info)
         
-        prompt = f"""Create a catchy marketing headline (under 60 characters) for a {primary_tone} tone. 
+        # Avoid defaulting to Technology/Digital; if unknown, leave blank to reduce bias
+        industry_text = ', '.join(industries[:2]) if industries else ''
+        tech_text = ', '.join(technologies[:2]) if technologies else ''
+        prompt = f"""Create a catchy marketing headline (under 60 characters) for a {primary_tone} tone.
 
-Industry: {', '.join(industries[:2]) if industries else 'Technology'}
-Tech focus: {', '.join(technologies[:2]) if technologies else 'Digital'}
+Industry: {industry_text}
+Tech focus: {tech_text}
 Region: {region}
 
-Generate only the headline, no explanations."""
+Our Brand: {our_brand}
+Competitor: {competitor}
+Niche Hashtags: {' '.join(niche_hashtags) if niche_hashtags else ''}
+
+If industry/tech is blank, infer from context without assuming technology. Generate only the headline, no explanations."""
 
         return prompt
     
@@ -78,6 +91,12 @@ Generate only the headline, no explanations."""
         industries = keywords.get("industry_keywords", [])
         technologies = keywords.get("technology_keywords", [])
         business_types = keywords.get("business_type_keywords", [])
+
+        # Business details (our brand vs competitor vs niche)
+        business = context.get("business", {})
+        our_brand = business.get("our_brand", "")
+        competitor = business.get("competitor", "")
+        niche_hashtags = business.get("niche_hashtags", [])
         
         # Build tone context
         tone_context = self._build_tone_context(primary_tone, secondary_tones)
@@ -88,13 +107,20 @@ Generate only the headline, no explanations."""
         # Build regional context
         regional_context = self._build_regional_context(regional_info)
         
+        industry_text = ', '.join(industries[:2]) if industries else ''
+        tech_text = ', '.join(technologies[:2]) if technologies else ''
+        target_text = ', '.join(business_types[:2]) if business_types else ''
         prompt = f"""Create compelling ad text (2-3 sentences) for a {primary_tone} tone.
 
-Industry: {', '.join(industries[:2]) if industries else 'Technology'}
-Tech focus: {', '.join(technologies[:2]) if technologies else 'Digital'}
-Target: {', '.join(business_types[:2]) if business_types else 'Businesses'}
+Industry: {industry_text}
+Tech focus: {tech_text}
+Target: {target_text}
 
-Focus on benefits and value. Generate only the ad text."""
+Our Brand: {our_brand}
+Competitor: {competitor}
+Niche Hashtags: {' '.join(niche_hashtags) if niche_hashtags else ''}
+
+If fields are blank, infer from context (e.g., Education, Healthcare) without defaulting to tech. Focus on benefits and value. Generate only the ad text."""
 
         return prompt
     
@@ -111,6 +137,10 @@ Focus on benefits and value. Generate only the ad text."""
         tone_info = context.get("tone_analysis", {})
         keywords = context.get("keyword_patterns", {})
         regional_info = context.get("regional_info", {})
+        business = context.get("business", {})
+        our_brand = business.get("our_brand", "")
+        competitor = business.get("competitor", "")
+        niche_hashtags = business.get("niche_hashtags", [])
         
         # Extract key information
         primary_tone = tone_info.get("primary_tone", "professional")
@@ -125,11 +155,25 @@ Focus on benefits and value. Generate only the ad text."""
         # Build tone-specific hashtag instructions
         hashtag_style = self._get_hashtag_style(primary_tone)
         
-        prompt = f"""Create 3-5 relevant hashtags for {primary_tone} marketing.
+        # Add domain-specific guidance: if Education detected, avoid marketing phrasing
+        is_education = any(k.lower() == "education" for k in industries)
+        domain_note = (
+            "Focus on STEM education; avoid marketing/business/sales terms. "
+            if is_education else
+            "Avoid generic marketing/business/sales terms unless clearly relevant. "
+        )
+
+        prompt = f"""Create 3-5 relevant hashtags for this topic.
 
 Keywords: {keywords_text}
+Tone: {primary_tone}
+Guidance: {domain_note}Do not assume technology if keywords don't indicate it.
 
-Return only hashtags separated by spaces: #hashtag1 #hashtag2 #hashtag3"""
+Our Brand: {our_brand}
+Competitor: {competitor}
+Niche Hashtags (seed): {' '.join(niche_hashtags) if niche_hashtags else ''}
+
+Return only hashtags separated by spaces (e.g., #hashtag1 #hashtag2 #hashtag3)."""
 
         return prompt
     
@@ -151,6 +195,9 @@ Return only hashtags separated by spaces: #hashtag1 #hashtag2 #hashtag3"""
         primary_tone = tone_info.get("primary_tone", "professional")
         industries = keywords.get("industry_keywords", [])
         market_characteristics = regional_info.get("market_characteristics", [])
+        business = context.get("business", {})
+        our_brand = business.get("our_brand", "")
+        competitor = business.get("competitor", "")
         
         # Build action context
         action_context = self._build_action_context(industries, market_characteristics)
@@ -158,11 +205,15 @@ Return only hashtags separated by spaces: #hashtag1 #hashtag2 #hashtag3"""
         # Build tone-specific CTA instructions
         cta_style = self._get_cta_style(primary_tone)
         
+        industry_text = ', '.join(industries[:2]) if industries else ''
         prompt = f"""Create a compelling call-to-action (under 50 characters) for {primary_tone} tone.
 
-Industry: {', '.join(industries[:2]) if industries else 'Technology'}
+Industry: {industry_text}
 
-Generate only the CTA text."""
+Our Brand: {our_brand}
+Competitor: {competitor}
+
+If industry is blank, infer from context without assuming technology. Generate only the CTA text."""
 
         return prompt
     

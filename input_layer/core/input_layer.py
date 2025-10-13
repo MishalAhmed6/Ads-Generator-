@@ -282,6 +282,113 @@ class InputLayer:
         elif input_type == InputType.ZIP_CODE:
             self.handlers[input_type] = ZipCodeHandler(handler.config)
     
+    def prompt_user_and_process(self) -> Dict[str, List[ProcessedData]]:
+        """
+        Interactively prompt the user for competitor names, hashtags, and ZIP codes,
+        process them, print cleaned results, and return all results.
+        
+        Input format:
+        - Competitor names: comma-separated (e.g., Acme Inc, local bakery, Big Tech)
+        - Hashtags: comma-separated (e.g., #tech, innovation, Cloud_Solutions)
+        - ZIP codes: comma-separated (e.g., 94102, 10001)
+        
+        Returns:
+            Dict with keys: "competitor_names", "hashtags", "zip_codes" mapping to lists of ProcessedData.
+        """
+        print("\n=== Input Layer Interactive Mode ===")
+        try:
+            raw_names = input("Enter competitor names (comma-separated): ").strip()
+        except EOFError:
+            raw_names = ""
+        try:
+            raw_tags = input("Enter hashtags (comma-separated): ").strip()
+        except EOFError:
+            raw_tags = ""
+        try:
+            raw_zips = input("Enter ZIP codes (comma-separated): ").strip()
+        except EOFError:
+            raw_zips = ""
+
+        def split_items(raw: str) -> List[str]:
+            if not raw:
+                return []
+            return [item.strip() for item in raw.split(',') if item.strip()]
+
+        names = split_items(raw_names)
+        tags = split_items(raw_tags)
+        zips = split_items(raw_zips)
+
+        results_names: List[ProcessedData] = []
+        results_tags: List[ProcessedData] = []
+        results_zips: List[ProcessedData] = []
+
+        # Process competitor names
+        for name in names:
+            try:
+                res = self.process_single(name, InputType.COMPETITOR_NAME)
+                results_names.append(res)
+            except Exception as e:
+                results_names.append(ProcessedData(
+                    original_data=name,
+                    processed_data="",
+                    input_type=InputType.COMPETITOR_NAME,
+                    status=ProcessingStatus.FAILED,
+                    validation_result=None,
+                    metadata={"error": str(e), "processing_timestamp": datetime.now().isoformat()}
+                ))
+
+        # Process hashtags
+        for tag in tags:
+            try:
+                res = self.process_single(tag, InputType.HASHTAG)
+                results_tags.append(res)
+            except Exception as e:
+                results_tags.append(ProcessedData(
+                    original_data=tag,
+                    processed_data="",
+                    input_type=InputType.HASHTAG,
+                    status=ProcessingStatus.FAILED,
+                    validation_result=None,
+                    metadata={"error": str(e), "processing_timestamp": datetime.now().isoformat()}
+                ))
+
+        # Process ZIP codes
+        for z in zips:
+            try:
+                res = self.process_single(z, InputType.ZIP_CODE)
+                results_zips.append(res)
+            except Exception as e:
+                results_zips.append(ProcessedData(
+                    original_data=z,
+                    processed_data="",
+                    input_type=InputType.ZIP_CODE,
+                    status=ProcessingStatus.FAILED,
+                    validation_result=None,
+                    metadata={"error": str(e), "processing_timestamp": datetime.now().isoformat()}
+                ))
+
+        # Pretty print results
+        def summarize(items: List[ProcessedData]) -> List[str]:
+            out: List[str] = []
+            for r in items:
+                if r.status == ProcessingStatus.COMPLETED and r.validation_result is not None:
+                    out.append(r.processed_data)
+                else:
+                    err = r.metadata.get("error") if r.metadata else "unknown error"
+                    out.append(f"[error: {err}]")
+            return out
+
+        print("\nCleaned Results:")
+        print(f"  Competitor Names: {summarize(results_names)}")
+        print(f"  Hashtags: {summarize(results_tags)}")
+        print(f"  ZIP Codes: {summarize(results_zips)}")
+
+        return {
+            "competitor_names": results_names,
+            "hashtags": results_tags,
+            "zip_codes": results_zips,
+        }
+    
     def get_statistics(self) -> Dict[str, Any]:
         """
         Get processing statistics.

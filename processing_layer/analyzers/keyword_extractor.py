@@ -40,7 +40,12 @@ class KeywordExtractor(BaseAnalyzer):
             "food": ["restaurant", "cafe", "food", "catering", "bakery", "pizza", "coffee"],
             "automotive": ["auto", "car", "vehicle", "garage", "repair", "dealer", "motor"],
             "real_estate": ["realty", "property", "homes", "construction", "building", "development"],
-            "education": ["school", "education", "learning", "academy", "university", "training"],
+            "education": [
+                "school", "education", "learning", "academy", "university", "training",
+                "teacher", "teachers", "educator", "educators", "teaching", "classroom",
+                "curriculum", "k12", "k-12", "stem", "tutoring", "tutor", "student",
+                "edtech", "educationtechnology", "campus"
+            ],
             "beauty": ["beauty", "salon", "spa", "cosmetic", "hair", "nail", "skincare"],
             "fitness": ["fitness", "gym", "workout", "training", "sports", "health", "wellness"]
         })

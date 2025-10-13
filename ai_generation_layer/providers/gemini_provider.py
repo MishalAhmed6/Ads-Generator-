@@ -29,6 +29,9 @@ class GeminiProvider(BaseLLMProvider):
         """
         super().__init__(config)
         
+        # Debug/logging
+        self.debug = bool(self.get_config_value("debug") or os.getenv("AI_DEBUG"))
+
         # Get API key from config or environment or load from .env file
         self.api_key = self.get_config_value("api_key") or os.getenv("GEMINI_API_KEY")
         
@@ -60,6 +63,13 @@ class GeminiProvider(BaseLLMProvider):
         
         # Initialize model
         self.model = genai.GenerativeModel(self.model_name)
+
+        if self.debug:
+            print("\n[GeminiProvider] Configured")
+            print(f"  Model: {self.model_name}")
+            print(f"  Temperature: {self.temperature}")
+            print(f"  Max Output Tokens: {self.max_output_tokens}")
+            print(f"  TopP: 0.8  TopK: 40")
         
         # Safety settings
         self.safety_settings = self.get_config_value("safety_settings", self._get_default_safety_settings())
@@ -108,6 +118,15 @@ class GeminiProvider(BaseLLMProvider):
                     generation_config = genai.types.GenerationConfig(**config_updates)
             
             # Generate content
+            if self.debug:
+                print("\n[GeminiProvider] generate_content()")
+                print("  Prompt →\n" + (prompt if isinstance(prompt, str) else str(prompt)))
+                print("  GenerationConfig →", {
+                    "temperature": generation_config.temperature,
+                    "max_output_tokens": generation_config.max_output_tokens,
+                })
+                print("  SafetySettings →", {k.name: v.name for k, v in self.safety_settings.items()})
+
             response = self.model.generate_content(
                 prompt,
                 generation_config=generation_config,
@@ -160,6 +179,10 @@ class GeminiProvider(BaseLLMProvider):
             full_prompt = f"{prompt}\n\n{format_instruction}"
             
             # Generate content
+            if self.debug:
+                print("\n[GeminiProvider] generate_structured_content()")
+                print("  Prompt →\n" + full_prompt)
+                print("  Expected Format →", expected_format)
             content = self.generate_content(full_prompt, **kwargs)
             
             # Parse based on expected format

@@ -3,6 +3,14 @@
 # AI Generation Layer Dependencies
 google-generativeai>=0.3.0
 
+# Notification Layer Dependencies
+twilio>=8.0.0
+sendgrid>=6.10.0
+
+# Web Framework
+flask>=2.3.0
+flask-cors>=4.0.0
+
 # For testing (optional)
 pytest>=6.0.0
 pytest-cov>=2.0.0

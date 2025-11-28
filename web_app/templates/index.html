@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdsCompetitor - Generate & Send Ads</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 AdsCompetitor</h1>
+            <p class="subtitle">Generate AI-Powered Ads & Send to Users Automatically</p>
+        </header>
+
+        <!-- Progress Steps -->
+        <div class="progress-steps">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">Competitor Info</div>
+            </div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">Generate Ads</div>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">Add Users</div>
+            </div>
+            <div class="step" data-step="4">
+                <div class="step-number">4</div>
+                <div class="step-label">Send Ads</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Competitor Information -->
+        <div id="step1" class="step-content active">
+            <div class="card">
+                <h2>Step 1: Competitor Information</h2>
+                <p class="step-subtitle">Enter your brand and competitor details to generate targeted ads</p>
+                <form id="competitorForm">
+                    <div class="form-group">
+                        <label for="our_brand">Your Company/Brand Name *</label>
+                        <input type="text" id="our_brand" name="our_brand" 
+                               placeholder="e.g., Tony's Pizza Shop" required>
+                        <small>Enter your own business name</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="competitor_name">Competitor Name *</label>
+                        <input type="text" id="competitor_name" name="competitor_name" 
+                               placeholder="e.g., Pizza Hut" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ad_copy">Competitor Ad Copy</label>
+                        <textarea id="ad_copy" name="ad_copy" rows="3" 
+                                  placeholder="Enter competitor's ad copy (optional)"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" name="location" 
+                               placeholder="e.g., Downtown Manhattan, Brooklyn, Los Angeles">
+                        <small>Enter the city, neighborhood, or area name</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="zipcode">ZIP Code *</label>
+                        <input type="text" id="zipcode" name="zipcode" 
+                               placeholder="e.g., 10001, 90210, 60601" required>
+                        <small>Enter a 5-digit ZIP code for location targeting</small>
+                    </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hashtags">Hashtags (comma-separated)</label>
+                        <input type="text" id="hashtags" name="hashtags" 
+                               placeholder="e.g., #pizza, #delivery, #local, #foodie">
+                        <small>Enter hashtags separated by commas (with or without # symbol)</small>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="generateBtn">
+                            <span class="btn-text">Generate Ads</span>
+                            <span class="btn-loader" style="display: none;">
+                                <span class="spinner-small"></span> Generating...
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Step 2: Generated Ads -->
+        <div id="step2" class="step-content">
+            <div class="card">
+                <h2>Step 2: Generated Ads</h2>
+                <p class="step-subtitle">Review and customize your AI-generated ad variations</p>
+                <div id="adsContainer" class="ads-container">
+                    <div class="loading">Generating ads with AI... Please wait.</div>
+                </div>
+                <div class="step-navigation">
+                    <button id="backToStep1" class="btn btn-secondary">← Back</button>
+                    <button id="continueToUsers" class="btn btn-primary" style="display:none;">Next: Add Users →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Add Users -->
+        <div id="step3" class="step-content">
+            <div class="card">
+                <h2>Step 3: Add Users</h2>
+                <p class="step-subtitle">Add recipients for SMS and email campaigns</p>
+                
+                <!-- SMS Users -->
+                <div class="user-section">
+                    <h3>📱 SMS Recipients (Phone Numbers)</h3>
+                    <div class="user-input-group">
+                        <input type="text" id="smsName" placeholder="Name (optional)" class="input-small">
+                        <input type="text" id="smsPhone" placeholder="Phone: +1234567890" class="input-medium">
+                        <button type="button" onclick="addSMSUser()" class="btn btn-secondary">Add</button>
+                    </div>
+                    <div class="bulk-import-section">
+                        <button type="button" onclick="showBulkSMSImport()" class="btn btn-link">📋 Import CSV or paste multiple numbers</button>
+                        <div id="bulkSMSImport" class="bulk-import-panel" style="display: none;">
+                            <textarea id="bulkSMSInput" placeholder="Paste phone numbers (one per line or comma-separated)&#10;Format: +1234567890 or 1234567890&#10;Or: Name, Phone (CSV format)&#10;Example:&#10;John Doe, +1234567890&#10;Jane Smith, +1987654321"></textarea>
+                            <div class="bulk-import-actions">
+                                <input type="file" id="smsCSVFile" accept=".csv" style="display: none;" onchange="handleSMSFileUpload(event)">
+                                <button type="button" onclick="document.getElementById('smsCSVFile').click()" class="btn btn-secondary">📁 Upload CSV</button>
+                                <button type="button" onclick="processBulkSMS()" class="btn btn-primary">Import</button>
+                                <button type="button" onclick="hideBulkSMSImport()" class="btn btn-link">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="smsUsersList" class="users-list"></div>
+                </div>
+
+                <!-- Email Users -->
+                <div class="user-section">
+                    <h3>📧 Email Recipients</h3>
+                    <div class="user-input-group">
+                        <input type="text" id="emailName" placeholder="Name (optional)" class="input-small">
+                        <input type="email" id="emailAddress" placeholder="Email: user@example.com" class="input-medium">
+                        <button type="button" onclick="addEmailUser()" class="btn btn-secondary">Add</button>
+                    </div>
+                    <div class="bulk-import-section">
+                        <button type="button" onclick="showBulkEmailImport()" class="btn btn-link">📋 Import CSV or paste multiple emails</button>
+                        <div id="bulkEmailImport" class="bulk-import-panel" style="display: none;">
+                            <textarea id="bulkEmailInput" placeholder="Paste email addresses (one per line or comma-separated)&#10;Or: Name, Email (CSV format)&#10;Example:&#10;John Doe, john@example.com&#10;Jane Smith, jane@example.com"></textarea>
+                            <div class="bulk-import-actions">
+                                <input type="file" id="emailCSVFile" accept=".csv" style="display: none;" onchange="handleEmailFileUpload(event)">
+                                <button type="button" onclick="document.getElementById('emailCSVFile').click()" class="btn btn-secondary">📁 Upload CSV</button>
+                                <button type="button" onclick="processBulkEmail()" class="btn btn-primary">Import</button>
+                                <button type="button" onclick="hideBulkEmailImport()" class="btn btn-link">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="emailUsersList" class="users-list"></div>
+                </div>
+
+                <div class="user-summary">
+                    <h4>Summary:</h4>
+                    <p>📱 SMS: <span id="smsCount">0</span> | 📧 Email: <span id="emailCount">0</span> | Total: <span id="totalCount">0</span></p>
+                </div>
+
+                <div class="step-navigation">
+                    <button id="backToStep2" class="btn btn-secondary">← Back</button>
+                    <button id="continueToStep4" class="btn btn-primary" disabled>Next: Review & Send →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Results -->
+        <div id="step4" class="step-content">
+            <div class="card">
+                <h2>Step 4: Summary & Send</h2>
+                <p class="step-subtitle">Review your campaign summary and send ads to recipients</p>
+                <div id="resultsContainer" class="results-container">
+                    <div id="summaryContainer" class="summary-container" style="display: none;">
+                        <div class="summary-card">
+                            <h3>Campaign Summary</h3>
+                            <div class="summary-stats">
+                                <div class="summary-stat">
+                                    <div class="summary-value" id="summaryTotalSMS">0</div>
+                                    <div class="summary-label">Total SMS</div>
+                                </div>
+                                <div class="summary-stat">
+                                    <div class="summary-value" id="summaryTotalEmail">0</div>
+                                    <div class="summary-label">Total Emails</div>
+                                </div>
+                                <div class="summary-stat">
+                                    <div class="summary-value" id="summaryChannels">0</div>
+                                    <div class="summary-label">Channels</div>
+                                </div>
+                                <div class="summary-stat">
+                                    <div class="summary-value" id="summaryTotalAds">0</div>
+                                    <div class="summary-label">Ad Variations</div>
+                                </div>
+                            </div>
+                            <button id="sendAdsNowBtn" class="btn btn-primary btn-large" onclick="sendAds()">
+                                <span class="btn-text">Send Ads Now</span>
+                                <span class="btn-loader" style="display: none;">
+                                    <span class="spinner-small"></span> Sending...
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="sendingResults" class="sending-results"></div>
+                </div>
+                <div class="step-navigation" id="resultsNavigation" style="display: none;">
+                    <button id="startOverBtn" class="btn btn-secondary" onclick="startOver()">Start Over</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -4,7 +4,8 @@ let state = {
     smsUsers: [],
     emailUsers: [],
     competitorData: null,
-    currentStep: 1
+    currentStep: 1,
+    selectedAds: [] // Track which ads are selected for sending
 };
 
 // Step navigation
@@ -322,10 +323,21 @@ function displayAds(ads) {
         
         adSet.forEach((ad, adIndex) => {
             const globalIndex = setIndex * adsPerSet + adIndex;
+            const isSelected = state.selectedAds.includes(globalIndex);
             html += `
-                <div class="ad-card" data-ad-index="${globalIndex}">
+                <div class="ad-card ${isSelected ? 'ad-selected' : ''}" data-ad-index="${globalIndex}">
                     <div class="ad-header">
-                        <h4>Ad ${globalIndex + 1}</h4>
+                        <div class="ad-title-group">
+                            <label class="ad-checkbox-label">
+                                <input type="checkbox" 
+                                       class="ad-checkbox" 
+                                       ${isSelected ? 'checked' : ''}
+                                       onchange="toggleAdSelection(${globalIndex})"
+                                       id="ad-checkbox-${globalIndex}">
+                                <span class="checkbox-custom"></span>
+                                <h4>Ad ${globalIndex + 1}</h4>
+                            </label>
+                        </div>
                         <div class="ad-actions">
                             <button class="btn-icon" onclick="copyAd(${globalIndex})" title="Copy ad">
                                 📋 Copy
@@ -336,27 +348,13 @@ function displayAds(ads) {
                         </div>
                     </div>
                     <div class="ad-content">
-                        <div class="ad-field">
-                            <label>Headline:</label>
-                            <div class="ad-value" id="headline-${globalIndex}">${escapeHtml(ad.headline)}</div>
+                        <div class="ad-headline" id="headline-${globalIndex}">${escapeHtml(ad.headline)}</div>
+                        <div class="ad-body" id="adtext-${globalIndex}">${escapeHtml(ad.ad_text)}</div>
+                        <div class="ad-cta" id="cta-${globalIndex}">
+                            <span class="cta-button">${escapeHtml(ad.cta)}</span>
                         </div>
-                        <div class="ad-field">
-                            <label>Ad Text:</label>
-                            <div class="ad-value" id="adtext-${globalIndex}">${escapeHtml(ad.ad_text)}</div>
-                        </div>
-                        <div class="ad-field">
-                            <label>Description:</label>
-                            <div class="ad-value" id="description-${globalIndex}">${escapeHtml(ad.ad_text)}</div>
-                        </div>
-                        <div class="ad-field">
-                            <label>Call to Action (CTA):</label>
-                            <div class="ad-value cta-value" id="cta-${globalIndex}">${escapeHtml(ad.cta)}</div>
-                        </div>
-                        <div class="ad-field">
-                            <label>Hashtags:</label>
-                            <div class="hashtags">
-                                ${ad.hashtags.map(tag => `<span class="hashtag">${escapeHtml(tag)}</span>`).join('')}
-                            </div>
+                        <div class="ad-hashtags">
+                            ${ad.hashtags.map(tag => `<span class="hashtag">${escapeHtml(tag)}</span>`).join('')}
                         </div>
                     </div>
                 </div>
@@ -367,6 +365,14 @@ function displayAds(ads) {
     });
     
     adsContainer.innerHTML = html;
+    
+    // Auto-select all ads by default
+    if (state.selectedAds.length === 0) {
+        state.selectedAds = ads.map((_, index) => index);
+    }
+    
+    // Show selection info and continue button
+    updateAdSelectionInfo();
     document.getElementById('continueToUsers').style.display = 'block';
 }
 
@@ -377,12 +383,109 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+// Toggle ad selection
+function toggleAdSelection(adIndex) {
+    const checkbox = document.getElementById(`ad-checkbox-${adIndex}`);
+    const adCard = document.querySelector(`.ad-card[data-ad-index="${adIndex}"]`);
+    
+    if (checkbox && checkbox.checked) {
+        // Add to selected
+        if (!state.selectedAds.includes(adIndex)) {
+            state.selectedAds.push(adIndex);
+        }
+        if (adCard) {
+            adCard.classList.add('ad-selected');
+        }
+    } else {
+        // Remove from selected
+        state.selectedAds = state.selectedAds.filter(i => i !== adIndex);
+        if (adCard) {
+            adCard.classList.remove('ad-selected');
+        }
+    }
+    
+    updateAdSelectionInfo();
+}
+
+// Update ad selection info
+function updateAdSelectionInfo() {
+    const selectedCount = state.selectedAds.length;
+    const totalCount = state.generatedAds.length;
+    
+    // Update or create selection info banner
+    let infoBanner = document.getElementById('adSelectionInfo');
+    if (!infoBanner) {
+        infoBanner = document.createElement('div');
+        infoBanner.id = 'adSelectionInfo';
+        infoBanner.className = 'ad-selection-info';
+        const adsContainer = document.getElementById('adsContainer');
+        adsContainer.insertBefore(infoBanner, adsContainer.firstChild);
+    }
+    
+    if (selectedCount === 0) {
+        infoBanner.innerHTML = `
+            <div class="selection-warning">
+                ⚠️ No ads selected. Please select at least one ad to continue.
+            </div>
+        `;
+        infoBanner.style.display = 'block';
+        document.getElementById('continueToUsers').style.display = 'none';
+    } else {
+        infoBanner.innerHTML = `
+            <div class="selection-info-content">
+                <span class="selection-count">
+                    <strong>${selectedCount}</strong> of ${totalCount} ad${selectedCount !== 1 ? 's' : ''} selected
+                </span>
+                <div class="selection-actions">
+                    <button class="btn-link" onclick="selectAllAds()">Select All</button>
+                    <button class="btn-link" onclick="deselectAllAds()">Deselect All</button>
+                </div>
+            </div>
+        `;
+        infoBanner.style.display = 'block';
+        document.getElementById('continueToUsers').style.display = 'block';
+    }
+}
+
+// Select all ads
+function selectAllAds() {
+    state.selectedAds = state.generatedAds.map((_, index) => index);
+    
+    // Update checkboxes and cards
+    state.generatedAds.forEach((_, index) => {
+        const checkbox = document.getElementById(`ad-checkbox-${index}`);
+        const adCard = document.querySelector(`.ad-card[data-ad-index="${index}"]`);
+        if (checkbox) checkbox.checked = true;
+        if (adCard) adCard.classList.add('ad-selected');
+    });
+    
+    updateAdSelectionInfo();
+    showNotification('All ads selected', 'success');
+}
+
+// Deselect all ads
+function deselectAllAds() {
+    state.selectedAds = [];
+    
+    // Update checkboxes and cards
+    state.generatedAds.forEach((_, index) => {
+        const checkbox = document.getElementById(`ad-checkbox-${index}`);
+        const adCard = document.querySelector(`.ad-card[data-ad-index="${index}"]`);
+        if (checkbox) checkbox.checked = false;
+        if (adCard) adCard.classList.remove('ad-selected');
+    });
+    
+    updateAdSelectionInfo();
+    showNotification('All ads deselected', 'info');
+}
+
 // Copy ad to clipboard
 async function copyAd(adIndex) {
     const ad = state.generatedAds[adIndex];
     if (!ad) return;
     
-    const adText = `Headline: ${ad.headline}\n\nAd Text: ${ad.ad_text}\n\nCTA: ${ad.cta}\n\nHashtags: ${ad.hashtags.join(', ')}`;
+    // Format without labels for cleaner copy
+    const adText = `${ad.headline}\n\n${ad.ad_text}\n\n${ad.cta}\n\n${ad.hashtags.join(' ')}`;
     
     try {
         await navigator.clipboard.writeText(adText);
@@ -406,22 +509,21 @@ function editAd(adIndex) {
     
     const headlineEl = document.getElementById(`headline-${adIndex}`);
     const adTextEl = document.getElementById(`adtext-${adIndex}`);
-    const descriptionEl = document.getElementById(`description-${adIndex}`);
     const ctaEl = document.getElementById(`cta-${adIndex}`);
     
     // Convert to editable fields
     if (headlineEl && !headlineEl.querySelector('input')) {
-        headlineEl.innerHTML = `<input type="text" value="${escapeHtml(ad.headline)}" class="ad-edit-input" onblur="saveAdEdit(${adIndex}, 'headline', this.value)">`;
+        const currentValue = ad.headline;
+        headlineEl.innerHTML = `<input type="text" value="${escapeHtml(currentValue)}" class="ad-edit-input" onblur="saveAdEdit(${adIndex}, 'headline', this.value)" style="font-size: 1.5em; font-weight: bold;">`;
         headlineEl.querySelector('input').focus();
     }
     if (adTextEl && !adTextEl.querySelector('textarea')) {
-        adTextEl.innerHTML = `<textarea class="ad-edit-textarea" onblur="saveAdEdit(${adIndex}, 'ad_text', this.value)">${escapeHtml(ad.ad_text)}</textarea>`;
-    }
-    if (descriptionEl && !descriptionEl.querySelector('textarea')) {
-        descriptionEl.innerHTML = `<textarea class="ad-edit-textarea" onblur="saveAdEdit(${adIndex}, 'description', this.value)">${escapeHtml(ad.ad_text)}</textarea>`;
+        const currentValue = ad.ad_text;
+        adTextEl.innerHTML = `<textarea class="ad-edit-textarea" onblur="saveAdEdit(${adIndex}, 'ad_text', this.value)" style="font-size: 1em; line-height: 1.6;">${escapeHtml(currentValue)}</textarea>`;
     }
     if (ctaEl && !ctaEl.querySelector('input')) {
-        ctaEl.innerHTML = `<input type="text" value="${escapeHtml(ad.cta)}" class="ad-edit-input" onblur="saveAdEdit(${adIndex}, 'cta', this.value)">`;
+        const currentValue = ad.cta;
+        ctaEl.innerHTML = `<input type="text" value="${escapeHtml(currentValue)}" class="ad-edit-input" onblur="saveAdEdit(${adIndex}, 'cta', this.value)" style="font-weight: 600;">`;
     }
 }
 
@@ -435,18 +537,10 @@ function saveAdEdit(adIndex, field, value) {
     } else if (field === 'ad_text') {
         state.generatedAds[adIndex].ad_text = value;
         document.getElementById(`adtext-${adIndex}`).innerHTML = escapeHtml(value);
-    } else if (field === 'description') {
-        // Description is the same as ad_text
-        state.generatedAds[adIndex].ad_text = value;
-        document.getElementById(`description-${adIndex}`).innerHTML = escapeHtml(value);
-        // Also update the ad_text display if it exists
-        const adTextEl = document.getElementById(`adtext-${adIndex}`);
-        if (adTextEl && !adTextEl.querySelector('textarea')) {
-            adTextEl.innerHTML = escapeHtml(value);
-        }
     } else if (field === 'cta') {
         state.generatedAds[adIndex].cta = value;
-        document.getElementById(`cta-${adIndex}`).innerHTML = escapeHtml(value);
+        const ctaEl = document.getElementById(`cta-${adIndex}`);
+        ctaEl.innerHTML = `<span class="cta-button">${escapeHtml(value)}</span>`;
     }
     
     showNotification('Ad updated!', 'success');
@@ -932,12 +1026,12 @@ function showSummary() {
     const smsCount = state.smsUsers.length;
     const emailCount = state.emailUsers.length;
     const channels = (smsCount > 0 ? 1 : 0) + (emailCount > 0 ? 1 : 0);
-    const adCount = state.generatedAds.length;
+    const selectedAdCount = state.selectedAds.length;
     
     document.getElementById('summaryTotalSMS').textContent = smsCount;
     document.getElementById('summaryTotalEmail').textContent = emailCount;
     document.getElementById('summaryChannels').textContent = channels;
-    document.getElementById('summaryTotalAds').textContent = adCount;
+    document.getElementById('summaryTotalAds').textContent = selectedAdCount;
     
     summaryContainer.style.display = 'block';
 }
@@ -949,8 +1043,8 @@ async function sendAds() {
         return;
     }
     
-    if (state.generatedAds.length === 0) {
-        showNotification('No ads generated. Please go back and generate ads first.', 'error');
+    if (state.selectedAds.length === 0) {
+        showNotification('Please select at least one ad to send', 'error');
         return;
     }
     
@@ -967,6 +1061,9 @@ async function sendAds() {
     // Show loader
     showButtonLoader('sendAdsNowBtn');
     
+    // Get only selected ads
+    const selectedAdsData = state.selectedAds.map(index => state.generatedAds[index]);
+    
     try {
         const response = await fetch('/api/send', {
             method: 'POST',
@@ -975,7 +1072,8 @@ async function sendAds() {
             },
             body: JSON.stringify({
                 sms_users: state.smsUsers,
-                email_users: state.emailUsers
+                email_users: state.emailUsers,
+                ads: selectedAdsData
             })
         });
         

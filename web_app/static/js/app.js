@@ -366,10 +366,19 @@ function displayAds(ads) {
     
     adsContainer.innerHTML = html;
     
+    // Clear and re-initialize selected ads
+    state.selectedAds = [];
+    
     // Auto-select all ads by default
-    if (state.selectedAds.length === 0) {
-        state.selectedAds = ads.map((_, index) => index);
-    }
+    state.selectedAds = ads.map((_, index) => index);
+    
+    // Update all checkboxes to reflect the selection
+    ads.forEach((_, index) => {
+        const checkbox = document.getElementById(`ad-checkbox-${index}`);
+        if (checkbox) {
+            checkbox.checked = true;
+        }
+    });
     
     // Show selection info and continue button
     updateAdSelectionInfo();
@@ -398,12 +407,16 @@ function toggleAdSelection(adIndex) {
         }
     } else {
         // Remove from selected
-        state.selectedAds = state.selectedAds.filter(i => i !== adIndex);
+        const indexInArray = state.selectedAds.indexOf(adIndex);
+        if (indexInArray > -1) {
+            state.selectedAds.splice(indexInArray, 1);
+        }
         if (adCard) {
             adCard.classList.remove('ad-selected');
         }
     }
     
+    console.log('Selected ads:', state.selectedAds); // Debug log
     updateAdSelectionInfo();
 }
 
@@ -1104,38 +1117,43 @@ function displayResults(results) {
     
     const summary = results.summary;
     const errorMessages = summary.error_messages || [];
+    const selectedAdCount = state.selectedAds.length;
+    const totalRecipients = state.smsUsers.length + state.emailUsers.length;
     
     let html = `
         <div class="result-summary">
             <h3>✅ Campaign Completed!</h3>
             <div class="result-stats">
                 <div class="stat-item">
-                    <div class="stat-value">${summary.total_sent}</div>
-                    <div class="stat-label">Total Sent</div>
+                    <div class="stat-value">${selectedAdCount}</div>
+                    <div class="stat-label">Ads Sent</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-value">${summary.successful_sms}</div>
-                    <div class="stat-label">SMS Success</div>
+                    <div class="stat-value">${totalRecipients}</div>
+                    <div class="stat-label">Recipients</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-value">${summary.successful_email}</div>
-                    <div class="stat-label">Email Success</div>
+                    <div class="stat-value">${summary.successful_sms + summary.successful_email}</div>
+                    <div class="stat-label">Delivered</div>
                 </div>
                 <div class="stat-item">
                     <div class="stat-value">${summary.failed_sms + summary.failed_email}</div>
                     <div class="stat-label">Failed</div>
                 </div>
             </div>
+            <p style="text-align: center; color: #6c757d; margin-top: 15px;">
+                ${selectedAdCount} ad${selectedAdCount !== 1 ? 's' : ''} sent to ${totalRecipients} recipient${totalRecipients !== 1 ? 's' : ''}
+            </p>
         </div>
         
         <div class="result-card">
             <h4>📱 SMS Results</h4>
-            <p>Total: ${summary.total_sms} | Successful: ${summary.successful_sms} | Failed: ${summary.failed_sms}</p>
+            <p>Recipients: ${state.smsUsers.length} | Delivered: ${summary.successful_sms} | Failed: ${summary.failed_sms}</p>
         </div>
         
         <div class="result-card">
             <h4>📧 Email Results</h4>
-            <p>Total: ${summary.total_email} | Successful: ${summary.successful_email} | Failed: ${summary.failed_email}</p>
+            <p>Recipients: ${state.emailUsers.length} | Delivered: ${summary.successful_email} | Failed: ${summary.failed_email}</p>
         </div>
     `;
     
